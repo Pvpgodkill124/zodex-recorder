@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zodex Recorder</title>
+<style>
+    body {
+        margin: 0;
+        font-family: sans-serif;
+        background: #000;
+        color: #fff;
+        text-align: center;
+        padding: 20px;
+    }
+    header {
+        background: #4B0082;
+        padding: 15px;
+        font-size: 1.5em;
+    }
+    button {
+        margin: 10px;
+        padding: 10px 15px;
+        font-size: 1em;
+        background: #6a0dad;
+        color: white;
+        border: none;
+        cursor: pointer;
+    }
+    video {
+        margin-top: 20px;
+        max-width: 100%;
+        border: 2px solid #4B0082;
+    }
+</style>
+</head>
+<body>
+
+<header>Zodex Recorder</header>
+
+<button id="recordAudio">🎙️ Record Audio</button>
+<button id="recordScreen">🖥️ Record Screen</button>
+
+<div id="output"></div>
+
+<script>
+    let mediaRecorder;
+    let chunks = [];
+
+    async function startRecording(stream, type) {
+        mediaRecorder = new MediaRecorder(stream);
+        chunks = [];
+
+        mediaRecorder.ondataavailable = e => {
+            if (e.data.size > 0) chunks.push(e.data);
+        };
+
+        mediaRecorder.onstop = () => {
+            const blob = new Blob(chunks, { type: type });
+            const url = URL.createObjectURL(blob);
+
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = type.includes('audio') ? 'zodex-audio.webm' : 'zodex-screen.webm';
+            a.textContent = `⬇️ Download ${a.download}`;
+            a.style.display = 'block';
+            document.getElementById('output').appendChild(a);
+        };
+
+        mediaRecorder.start();
+        setTimeout(() => {
+            mediaRecorder.stop();
+            stream.getTracks().forEach(track => track.stop());
+        }, 10000); // stops after 10 seconds
+    }
+
+    document.getElementById('recordAudio').onclick = async () => {
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            startRecording(stream, 'audio/webm');
+        } catch {
+            alert('Microphone permission denied.');
+        }
+    };
+
+    document.getElementById('recordScreen').onclick = async () => {
+        try {
+            const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+            startRecording(stream, 'video/webm');
+        } catch {
+            alert('Screen recording permission denied.');
+        }
+    };
+</script>
+
+</body>
+</html>
